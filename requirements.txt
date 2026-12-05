@@ -11,6 +11,7 @@ Pygments==2.21.0
 pytest==9.2.0
 python-dateutil==4.0.0
 PyYAML==6.0.3
+docling==2.150.1
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6

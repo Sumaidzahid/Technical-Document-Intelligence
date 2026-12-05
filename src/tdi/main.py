@@ -2,13 +2,18 @@
 import argparse
 from pathlib import Path
 import sys
-from pdf_extractor import extract_dataset
-from section_retrieval import metadata_retrieval
 import yaml
+
+try:
+    from .pdf_extractor import extract_dataset
+    from .metadata import metadata_retrieval
+except ImportError:
+    from pdf_extractor import extract_dataset
+    from metadata import metadata_retrieval
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-def load_config():
+def _load_config():
     """Load project configuration from settings.yaml."""
 
     config_path = PROJECT_ROOT / "config" / "settings.yaml"
@@ -25,7 +30,7 @@ def load_config():
     return config
 
 
-def project_info(config, debug: bool = False):
+def _project_info(config, debug: bool = False):
     dataset_dir = PROJECT_ROOT / config["paths"]["dataset"]
     if debug:
         print(f"Project root: {PROJECT_ROOT}")
@@ -37,35 +42,21 @@ def project_info(config, debug: bool = False):
         if not category_dir.exists():
             raise FileNotFoundError(f"Category directory not found: {category_dir}")
 
-        if debug:
-            print("=" * 50)
-            print(f"Category: {category}, Path: [FOUND!]")
-            pdf_files = [
-                file for file in category_dir.rglob("*")
-                if file.is_file() and file.suffix.lower() == ".pdf"
-            ]
-            print(f"Number of PDF files in '{category}': {len(pdf_files)}")
-
-    summary = extract_dataset(
-        dataset_dir=dataset_dir,
-        categories=config["dataset"]["categories"],
-        project_root=PROJECT_ROOT,
-        debug=debug,
-    )
-    output_dir = summary.get("Output_directory")
+    summary = extract_dataset(dataset_dir=dataset_dir, categories=config["dataset"]["categories"], project_root=PROJECT_ROOT, debug=debug)
+    output_dir = summary.get("output_directory")
 
     if not isinstance(output_dir, (str, Path)):
         raise ValueError("Dataset extraction did not provide a valid output directory")
 
     output_dir = Path(output_dir)
-    return output_dir, summary
+    return output_dir
 
 
 def main(debug: bool = False):
     """Application entry point."""
     print(f"debug is {debug}")
     try:
-        config = load_config()
+        config = _load_config()
         project = config["project"]
 
         if debug:
@@ -75,10 +66,11 @@ def main(debug: bool = False):
             print(f"Author: {project['author']}")
             print("=" * 50)
 
-        output_dir, summary = project_info(config, debug=debug)
+        output_dir = _project_info(config, debug=debug)
         documents = metadata_retrieval(metadata_dir = output_dir, categories=config["dataset"]["categories"])
         if debug:
             print(f"MetaData retrieved: {len(documents)}\n")
+        # sections = sec_ret(pdf_path: , search_term: )
 
 
     except (FileNotFoundError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
